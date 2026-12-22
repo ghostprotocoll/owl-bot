@@ -1,0 +1,62 @@
+services:
+  migrate:
+    build: .
+    environment:
+      DATABASE_PATH: /app/data/owl.sqlite3
+    command: ["alembic", "upgrade", "head"]
+    volumes:
+      - owl_data:/app/data
+
+  api:
+    build: .
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
+      BOT_API_KEY: ${BOT_API_KEY:?Set BOT_API_KEY in .env}
+      OWNER_ID: ${OWNER_ID:?Set OWNER_ID in .env}
+      ADMIN_IDS: ${ADMIN_IDS:-}
+      DATABASE_PATH: /app/data/owl.sqlite3
+      FORCE_JOIN_CHANNEL: ${FORCE_JOIN_CHANNEL:-}
+      FORCE_JOIN_LINK: ${FORCE_JOIN_LINK:-}
+      PAYMENT_MODE: ${PAYMENT_MODE:-manual}
+      PAYMENT_INSTRUCTIONS: ${PAYMENT_INSTRUCTIONS:-}
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID:-}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH:-}
+      SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:-}
+      SUPPORT_CONTACT: ${SUPPORT_CONTACT:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    expose:
+      - "8000"
+    volumes:
+      - owl_data:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  bot:
+    build: .
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
+      BOT_API_KEY: ${BOT_API_KEY:?Set BOT_API_KEY in .env}
+      OWNER_ID: ${OWNER_ID:?Set OWNER_ID in .env}
+      ADMIN_IDS: ${ADMIN_IDS:-}
+      BOT_BACKEND_URL: http://api:8000
+      DATABASE_PATH: /app/data/owl.sqlite3
+      FORCE_JOIN_CHANNEL: ${FORCE_JOIN_CHANNEL:-}
+      FORCE_JOIN_LINK: ${FORCE_JOIN_LINK:-}
+      PAYMENT_MODE: ${PAYMENT_MODE:-manual}
+      PAYMENT_INSTRUCTIONS: ${PAYMENT_INSTRUCTIONS:-}
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID:-}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH:-}
+      SESSION_ENCRYPTION_KEY: ${SESSION_ENCRYPTION_KEY:-}
+      SUPPORT_CONTACT: ${SUPPORT_CONTACT:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    command: ["python", "-m", "app.bot"]
+    volumes:
+      - owl_data:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  owl_data:
